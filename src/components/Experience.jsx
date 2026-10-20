@@ -59,7 +59,7 @@ export default function Experience() {
       pcrGpa: "GPA: 3.4",
       smaDegree: "High School",
       smaYear: "2019 - 2022",
-      smaGpa: "Score: 91.7"
+      smaGpa: "Score: 91.09"
     },
     id: {
       title: "Pengalaman & Pendidikan",
@@ -109,7 +109,7 @@ export default function Experience() {
       pcrGpa: "IPK: 3.4",
       smaDegree: "Ijazah SMA",
       smaYear: "2019 - 2022",
-      smaGpa: "Nilai: 91.7"
+      smaGpa: "Nilai: 91.09"
     }
   };
 
