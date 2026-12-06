@@ -1,6 +1,35 @@
 import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
+// Chip tech stack: satu warna hover (biru) untuk tiga grup pertama, grup AI punya gaya sendiri
+const CHIP =
+  "px-2.5 py-1 bg-white/10 rounded-md text-[11px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors";
+const CHIP_HIGHLIGHT =
+  "px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[11px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default";
+
+const TECH_STACK = [
+  {
+    title: "Frontend & UI/UX",
+    chipClass: CHIP,
+    items: ["React.js", "Vite", "Tailwind CSS", "Bootstrap 5", "Figma"],
+  },
+  {
+    title: "Backend & Database",
+    chipClass: CHIP,
+    items: ["PHP & Laravel", "Node.js", "Python", "MySQL", "SQL Server", "G-Sheets API", "REST API / GAS"],
+  },
+  {
+    title: "DevOps & Tools",
+    chipClass: CHIP,
+    items: ["Git & GitHub", "Docker", "NPM / Yarn", "Laragon / XAMPP", "Postman", "DBeaver", "GH Copilot"],
+  },
+  {
+    title: "AI & Data Science",
+    chipClass: CHIP_HIGHLIGHT,
+    items: ["TensorFlow & PyTorch", "Keras", "Pandas & NumPy", "Scikit-Learn", "Jupyter & Colab", "Selenium", "Blender 3D"],
+  },
+];
+
 export default function Experience() {
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
@@ -9,7 +38,7 @@ export default function Experience() {
   // STATE UNTUK MODAL (POP-UP) INTERAKTIF
   const [selectedExp, setSelectedExp] = useState(null);
 
-  // KAMUS UNTUK HALAMAN EXPERIENCE DENGAN DATA BARU
+  // KAMUS UNTUK HALAMAN EXPERIENCE
   const content = {
     en: {
       title: "Experience & Education",
@@ -115,32 +144,51 @@ export default function Experience() {
 
   const t = content[lang];
 
+  // Reveal sekali saja: setelah muncul, observer dimatikan
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setIsVisible(entry.isIntersecting),
-      { threshold: 0.15 }
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 }
     );
-    if (sectionRef.current) observer.observe(sectionRef.current);
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Mencegah scroll pada body saat Modal Terbuka
+  // Modal: kunci scroll + tutup dengan tombol Esc
   useEffect(() => {
-    if (selectedExp) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
+    if (!selectedExp) return;
+    const onKey = (e) => e.key === "Escape" && setSelectedExp(null);
+    window.addEventListener("keydown", onKey);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+    };
   }, [selectedExp]);
+
+  // Aktifkan kartu dengan Enter / Spasi (akses keyboard)
+  const onActivate = (e, fn) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
 
   return (
     <>
-      <section id="experience" className="relative w-full min-h-screen flex items-center justify-center py-20 px-6 bg-gray-50/50 border-y border-gray-100 z-10 snap-start">
+      <section id="experience" className="relative w-full min-h-[100svh] flex items-center justify-center py-20 px-6 bg-gray-50/50 border-y border-gray-100 z-10 snap-start">
         <div
           ref={sectionRef}
-          className={`max-w-6xl mx-auto w-full transition-all duration-1000 ease-out transform ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-20"}`}
+          className={`max-w-6xl mx-auto w-full transition-all duration-700 ease-out transform motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}
         >
-          <h2 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-8 text-center md:text-left">{t.title}</h2>
+          <h2 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-8 text-center md:text-left">{t.title}</h2>
 
           <div className="grid lg:grid-cols-3 gap-6">
 
@@ -149,32 +197,40 @@ export default function Experience() {
               {t.internships.map((exp) => (
                 <div
                   key={exp.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedExp(exp)}
-                  // UBAH DISINI: Ganti shadow-sm jadi shadow-xl shadow-gray-300/50
-                  className="relative group w-full h-64 md:h-72 rounded-[2rem] overflow-hidden cursor-pointer shadow-xl shadow-gray-300/50 hover:shadow-2xl hover:shadow-blue-500/30 transition-all duration-500 transform hover:-translate-y-1"
+                  onKeyDown={(e) => onActivate(e, () => setSelectedExp(exp))}
+                  className="relative group w-full h-64 md:h-72 rounded-[2rem] overflow-hidden cursor-pointer shadow-md shadow-gray-200/60 hover:shadow-xl hover:shadow-gray-300/60 transition-all duration-500 transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
                 >
                   {/* Foto Latar Belakang */}
-                  <img src={exp.image} alt={exp.company} className="absolute inset-0 w-full h-98 object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
+                  <img
+                    src={exp.image}
+                    alt={exp.company}
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                  />
 
                   {/* Gradient Overlay (Gelap di bawah agar teks terbaca) */}
                   <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/50 to-transparent opacity-70 group-hover:opacity-90 transition-opacity duration-500"></div>
 
                   {/* Konten Kartu */}
                   <div className="absolute inset-0 p-8 flex flex-col justify-end">
-                    <div className="flex flex-wrap gap-2 mb-3 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
-                      <span className="px-3 py-1 bg-blue-600 text-white text-[10px] font-bold uppercase tracking-wider rounded-md">{exp.type}</span>
-                      <span className="px-3 py-1 bg-white/20 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider rounded-md">{exp.location}</span>
+                    {/* Tag: selalu terlihat di layar sentuh, muncul saat hover mulai md */}
+                    <div className="flex flex-wrap gap-2 mb-3 md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-500">
+                      <span className="px-3 py-1 bg-blue-600 text-white text-[11px] font-bold uppercase tracking-wider rounded-md">{exp.type}</span>
+                      <span className="px-3 py-1 bg-white/20 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wider rounded-md">{exp.location}</span>
                     </div>
 
                     <h3 className="text-2xl md:text-3xl font-bold text-white mb-1 group-hover:text-blue-300 transition-colors">{exp.role}</h3>
-                    <div className="flex items-center gap-2 text-gray-300 text-sm font-medium">
+                    <div className="flex flex-wrap items-center gap-x-2 text-gray-300 text-sm font-medium">
                       <span>{exp.company}</span>
                       <span>•</span>
                       <span>{exp.date}</span>
                     </div>
 
-                    {/* Tombol Klik (Hanya muncul saat di-hover) */}
-                    <div className="absolute top-8 right-8 w-12 h-12 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 border border-white/20">
+                    {/* Tombol panah (hanya muncul saat hover di md ke atas) */}
+                    <div className="absolute top-8 right-8 w-12 h-12 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center md:opacity-0 md:group-hover:opacity-100 transition-all duration-500 border border-white/20">
                       <svg className="w-5 h-5 text-white transform -rotate-45 group-hover:rotate-0 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                       </svg>
@@ -187,9 +243,8 @@ export default function Experience() {
             {/* KANAN: PENDIDIKAN & TECH STACK (1 Kolom) */}
             <div className="flex flex-col gap-6">
 
-              {/* Pendidikan Kompak & Highlighted */}
-              {/* UBAH DISINI: Ganti shadow-sm jadi shadow-xl shadow-gray-200/60 */}
-              <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-gray-100 shadow-xl shadow-gray-200/60 flex flex-col">
+              {/* Pendidikan */}
+              <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-gray-100 shadow-sm flex flex-col">
                 <h3 className="text-lg font-bold text-gray-900 mb-6">{t.eduTitle}</h3>
 
                 {/* PCR */}
@@ -201,11 +256,11 @@ export default function Experience() {
                     <h4 className="text-[15px] font-black text-gray-900 leading-tight mb-1">{t.it}</h4>
                     <div className="flex items-center justify-between w-full mb-3">
                       <p className="text-xs font-bold text-gray-500">Politeknik Caltex Riau</p>
-                      <span className="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">{t.pcrYear}</span>
+                      <span className="text-[11px] font-bold text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">{t.pcrYear}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <span className="text-[11px] font-bold px-3 py-1 bg-gray-50 text-gray-700 rounded-lg border border-gray-200">{t.pcrDegree}</span>
-                      <span className="text-[11px] font-black px-3 py-1 bg-blue-600 text-white rounded-lg shadow-md shadow-blue-500/30">{t.pcrGpa}</span>
+                      <span className="text-[11px] font-black px-3 py-1 bg-blue-600 text-white rounded-lg">{t.pcrGpa}</span>
                     </div>
                   </div>
                 </div>
@@ -221,11 +276,11 @@ export default function Experience() {
                     <h4 className="text-[15px] font-black text-gray-900 leading-tight mb-1">{t.ips}</h4>
                     <div className="flex items-center justify-between w-full mb-3">
                       <p className="text-xs font-bold text-gray-500">SMAN 8 Pekanbaru</p>
-                      <span className="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">{t.smaYear}</span>
+                      <span className="text-[11px] font-bold text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">{t.smaYear}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <span className="text-[11px] font-bold px-3 py-1 bg-gray-50 text-gray-700 rounded-lg border border-gray-200">{t.smaDegree}</span>
-                      <span className="text-[11px] font-black px-3 py-1 bg-blue-600 text-white rounded-lg shadow-md shadow-blue-500/30">{t.smaGpa}</span>
+                      <span className="text-[11px] font-black px-3 py-1 bg-blue-600 text-white rounded-lg">{t.smaGpa}</span>
                     </div>
                   </div>
                 </div>
@@ -233,66 +288,20 @@ export default function Experience() {
               </div>
 
               {/* Tech Stack Singkat */}
-              {/* UBAH DISINI: Tingkatkan shadow-xl jadi shadow-2xl biar lebih mantap */}
-              <div className="bg-gray-900 text-white p-6 md:p-8 rounded-[2rem] shadow-2xl shadow-gray-900/40 flex flex-col h-full border border-gray-800">
+              <div className="bg-gray-900 text-white p-6 md:p-8 rounded-[2rem] shadow-lg shadow-gray-900/10 flex flex-col h-full border border-gray-800">
                 <h3 className="text-lg font-bold mb-5 text-gray-100">{t.techTitle}</h3>
 
                 <div className="space-y-6 flex-grow content-start">
-
-                  {/* 1. Frontend & UI/UX */}
-                  <div>
-                    <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Frontend & UI/UX</h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors">React.js</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors">Vite</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors">Tailwind CSS</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors">Bootstrap 5</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors">Figma</span>
+                  {TECH_STACK.map((group) => (
+                    <div key={group.title}>
+                      <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{group.title}</h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.items.map((item) => (
+                          <span key={item} className={group.chipClass}>{item}</span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-
-                  {/* 2. Backend, Database & API */}
-                  <div>
-                    <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Backend & Database</h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">PHP & Laravel</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">Node.js</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">Python</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">MySQL</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">SQL Server</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">G-Sheets API</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-green-500/20 hover:text-green-300 transition-colors">REST API / GAS</span>
-                    </div>
-                  </div>
-
-                  {/* 3. Infrastruktur & Tools Ekosistem */}
-                  <div>
-                    <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">DevOps & Tools</h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">Git & GitHub</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">Docker</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">NPM / Yarn</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">Laragon / XAMPP</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">Postman</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">DBeaver</span>
-                      <span className="px-2.5 py-1 bg-white/10 rounded-md text-[10px] font-semibold hover:bg-orange-500/20 hover:text-orange-300 transition-colors">GH Copilot</span>
-                    </div>
-                  </div>
-
-                  {/* 4. Keahlian Spesifik & Data Science */}
-                  <div>
-                    <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">AI & Data Science</h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">TensorFlow & PyTorch</span>
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">Keras</span>
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">Pandas & NumPy</span>
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">Scikit-Learn</span>
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">Jupyter & Colab</span>
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">Selenium</span>
-                      <span className="px-2.5 py-1 bg-blue-600/30 text-blue-300 rounded-md text-[10px] font-semibold border border-blue-500/30 hover:bg-blue-500 hover:text-white transition-all cursor-default">Blender 3D</span>
-                    </div>
-                  </div>
-
+                  ))}
                 </div>
               </div>
 
@@ -309,10 +318,16 @@ export default function Experience() {
             onClick={() => setSelectedExp(null)}
           ></div>
 
-          <div className="relative bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden animate-fade-in-up z-10 flex flex-col max-h-[90vh]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedExp.role}
+            className="relative bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden animate-fade-in-up z-10 flex flex-col max-h-[90vh]"
+          >
             <button
               onClick={() => setSelectedExp(null)}
-              className="absolute top-4 right-4 z-20 w-10 h-10 bg-black/40 hover:bg-black/70 backdrop-blur-md text-white rounded-full flex items-center justify-center transition-all duration-300"
+              aria-label={t.close}
+              className="absolute top-4 right-4 z-20 w-10 h-10 bg-black/40 hover:bg-black/70 backdrop-blur-md text-white rounded-full flex items-center justify-center transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               ✕
             </button>
@@ -346,7 +361,7 @@ export default function Experience() {
               </p>
 
               <div className="mt-auto pt-6 border-t border-gray-100">
-                <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Tools & Tech Used</h4>
+                <h4 className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-4">Tools & Tech Used</h4>
                 <div className="flex flex-wrap gap-2">
                   {selectedExp.tools.map(tool => (
                     <span key={tool} className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-lg border border-blue-100 transition-colors cursor-default">

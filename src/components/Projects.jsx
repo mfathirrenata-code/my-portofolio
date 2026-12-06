@@ -1,6 +1,41 @@
 import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
+// Status "selesai" dikenali dari dua bahasa
+const isDone = (status) => status === "Selesai" || status === "Completed";
+
+// Badge status: pil putih netral dengan titik warna kecil
+function StatusBadge({ done, label, className = "" }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest shadow-sm backdrop-blur-md bg-white/90 text-gray-700 ${className}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${done ? "bg-green-500" : "bg-orange-500"}`}></span>
+      {label}
+    </span>
+  );
+}
+
+// Gambar tampil utuh (object-contain) di atas salinan dirinya yang diburamkan, tanpa bar hitam
+function FullImage({ src, alt, lazy = false }) {
+  return (
+    <>
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40"
+      />
+      <img
+        src={src}
+        alt={alt}
+        loading={lazy ? "lazy" : undefined}
+        className="relative w-full h-full object-contain"
+      />
+    </>
+  );
+}
+
 export default function Projects() {
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
@@ -18,12 +53,12 @@ export default function Projects() {
       statusDone: "Completed",
       statusDev: "In Dev",
       viewDetail: "View Details",
-      
+
       // Label untuk Case Study di Modal
       lblProblem: "The Problem",
       lblSolution: "The Solution",
       lblFeatures: "Key Features",
-      
+
       projects: [
         {
           id: 7,
@@ -174,7 +209,7 @@ export default function Projects() {
       statusDone: "Selesai",
       statusDev: "Tahap Dev",
       viewDetail: "Lihat Detail",
-      
+
       lblProblem: "Kesimpulan Masalah",
       lblSolution: "Pendekatan Solusi",
       lblFeatures: "Fitur Esensial",
@@ -326,39 +361,58 @@ export default function Projects() {
 
   const t = content[lang];
 
-  // Efek Animasi Scroll
+  // Reveal sekali saja: setelah muncul, observer dimatikan
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setIsVisible(entry.isIntersecting),
-      { threshold: 0.15 }
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 }
     );
-    if (sectionRef.current) observer.observe(sectionRef.current);
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Mencegah scroll pada body saat Modal Terbuka
+  // Modal: kunci scroll + tutup dengan tombol Esc
   useEffect(() => {
-    if (selectedProject) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
+    if (!selectedProject) return;
+    const onKey = (e) => e.key === "Escape" && setSelectedProject(null);
+    window.addEventListener("keydown", onKey);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+    };
   }, [selectedProject]);
 
-  // Fungsi Panah Carousel
+  // Panah carousel: geser sebesar lebar satu kartu + gap (gap-8 = 32px)
   const scroll = (direction) => {
-    if (carouselRef.current) {
-      const scrollAmount = window.innerWidth > 768 ? 400 : 300;
-      carouselRef.current.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
-        behavior: "smooth"
-      });
+    const el = carouselRef.current;
+    if (!el) return;
+    const card = el.querySelector("[data-card]");
+    const step = card ? card.offsetWidth + 32 : 400;
+    el.scrollBy({
+      left: direction === "left" ? -step : step,
+      behavior: "smooth"
+    });
+  };
+
+  // Aktifkan kartu dengan Enter / Spasi (akses keyboard)
+  const onActivate = (e, fn) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
     }
   };
 
   return (
     <>
-      <section id="projects" className="relative w-full min-h-screen py-24 bg-white text-gray-900 snap-start overflow-hidden flex flex-col justify-center border-t border-gray-100">
+      <section id="projects" className="relative w-full min-h-[100svh] py-24 bg-white text-gray-900 snap-start overflow-hidden flex flex-col justify-center border-t border-gray-100">
 
         {/* Background Bias Cahaya Halus */}
         <div className="absolute inset-0 pointer-events-none z-0 opacity-60">
@@ -368,8 +422,9 @@ export default function Projects() {
 
         <div
           ref={sectionRef}
-          className={`relative z-10 w-full transition-all duration-1000 ease-out transform ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-20"
-            }`}
+          className={`relative z-10 w-full transition-all duration-700 ease-out transform motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+            isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+          }`}
         >
 
           {/* HEADER SECTION (Top) */}
@@ -388,54 +443,56 @@ export default function Projects() {
             <div className="flex gap-4 shrink-0">
               <button
                 onClick={() => scroll("left")}
-                className="w-14 h-14 rounded-full border border-gray-200 bg-white shadow-sm flex items-center justify-center text-gray-500 hover:text-white hover:bg-blue-600 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-300 group"
+                aria-label="Previous projects"
+                className="w-14 h-14 rounded-full border border-gray-200 bg-white shadow-sm flex items-center justify-center text-gray-500 hover:text-white hover:bg-blue-600 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-300 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
               >
                 <svg className="w-6 h-6 transform group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
               </button>
               <button
                 onClick={() => scroll("right")}
-                className="w-14 h-14 rounded-full border border-gray-200 bg-white shadow-sm flex items-center justify-center text-gray-500 hover:text-white hover:bg-blue-600 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-300 group"
+                aria-label="Next projects"
+                className="w-14 h-14 rounded-full border border-gray-200 bg-white shadow-sm flex items-center justify-center text-gray-500 hover:text-white hover:bg-blue-600 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-300 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
               >
                 <svg className="w-6 h-6 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
           </div>
 
-          {/* CAROUSEL SECTION (Bottom) */}
+          {/*
+            CAROUSEL SECTION (Bottom)
+            Di layar >= 1440px, padding kiri dihitung agar kartu pertama sejajar dengan header (max-w 90rem + px-12).
+            Pakai 100% (bukan 100vw) supaya tidak terpengaruh lebar scrollbar.
+          */}
           <div
             ref={carouselRef}
-            className="flex overflow-x-auto gap-8 pb-16 px-6 lg:px-12 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pt-4"
+            className="flex overflow-x-auto gap-8 pb-16 pt-4 px-6 lg:px-12 scroll-pl-6 lg:scroll-pl-12 min-[1440px]:pl-[calc((100%_-_90rem)/2_+_3rem)] min-[1440px]:scroll-pl-[calc((100%_-_90rem)/2_+_3rem)] snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
           >
             {t.projects.map((project) => (
               <div
                 key={project.id}
+                data-card
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedProject(project)}
-                className="snap-center sm:snap-start shrink-0 w-[85vw] sm:w-[26rem] md:w-[28rem] bg-white rounded-[2rem] border border-gray-200 shadow-lg hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-500 overflow-hidden group flex flex-col hover:-translate-y-2 cursor-pointer"
+                onKeyDown={(e) => onActivate(e, () => setSelectedProject(project))}
+                className="snap-center sm:snap-start shrink-0 w-[85vw] sm:w-[26rem] md:w-[28rem] bg-white rounded-[2rem] border border-gray-200 shadow-sm hover:shadow-lg hover:shadow-gray-200/70 transition-all duration-500 overflow-hidden group flex flex-col hover:-translate-y-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
               >
 
-                {/* --- BAGIAN ATAS: GAMBAR --- */}
-                <div className="relative w-full h-56 md:h-64 bg-gray-900 overflow-hidden shrink-0">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover object-center opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 ease-out"
-                  />
+                {/* --- BAGIAN ATAS: GAMBAR (tampil utuh, tanpa crop/zoom) --- */}
+                <div className="relative w-full h-56 md:h-64 bg-gray-100 overflow-hidden shrink-0">
+                  <FullImage src={project.image} alt={project.title} lazy />
 
                   {/* Status Badge */}
                   <div className="absolute top-4 right-4 z-10">
-                    <span className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-md backdrop-blur-md ${project.status === "Selesai" || project.status === "Completed"
-                        ? "bg-green-500/90 text-white"
-                        : "bg-orange-500/90 text-white"
-                      }`}>
-                      {project.status === "Selesai" || project.status === "Completed" ? t.statusDone : t.statusDev}
-                    </span>
+                    <StatusBadge
+                      done={isDone(project.status)}
+                      label={isDone(project.status) ? t.statusDone : t.statusDev}
+                    />
                   </div>
                 </div>
 
                 {/* --- BAGIAN BAWAH: DESKRIPSI & TECH STACK --- */}
                 <div className="p-8 flex flex-col flex-grow bg-white relative">
-
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-cyan-400 transform scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-500 ease-out"></div>
 
                   <span className="text-blue-600 text-[11px] font-bold uppercase tracking-widest mb-3">{project.category}</span>
 
@@ -451,7 +508,7 @@ export default function Projects() {
                     {project.tech.map((techItem, i) => (
                       <span
                         key={i}
-                        className="text-[10px] font-bold px-3 py-1.5 bg-gray-50 border border-gray-100 text-gray-600 rounded-lg group-hover:border-blue-100 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors"
+                        className="text-[11px] font-bold px-3 py-1.5 bg-gray-50 border border-gray-100 text-gray-600 rounded-lg"
                       >
                         {techItem}
                       </span>
@@ -491,33 +548,31 @@ export default function Projects() {
           ></div>
 
           {/* Konten Modal */}
-          {/* UBAH DISINI: max-h-[85vh] agar tidak mepet ujung browser HP */}
-          <div className="relative bg-white w-full max-w-3xl rounded-[1.5rem] md:rounded-[2rem] shadow-2xl overflow-hidden animate-fade-in-up z-10 flex flex-col max-h-[85vh] md:max-h-[90vh]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedProject.title}
+            className="relative bg-white w-full max-w-3xl rounded-[1.5rem] md:rounded-[2rem] shadow-2xl overflow-hidden animate-fade-in-up z-10 flex flex-col max-h-[85vh] md:max-h-[90vh]"
+          >
 
-            {/* Tombol Close (Disesuaikan ukurannya untuk HP) */}
+            {/* Tombol Close */}
             <button
               onClick={() => setSelectedProject(null)}
-              className="absolute top-3 right-3 md:top-4 md:right-4 z-20 w-8 h-8 md:w-10 md:h-10 bg-black/40 hover:bg-black/80 text-white backdrop-blur-md rounded-full flex items-center justify-center transition-all duration-300"
+              aria-label="Close"
+              className="absolute top-3 right-3 md:top-4 md:right-4 z-20 w-8 h-8 md:w-10 md:h-10 bg-black/40 hover:bg-black/80 text-white backdrop-blur-md rounded-full flex items-center justify-center transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               ✕
             </button>
 
-            {/* Foto Preview di ATAS */}
-            <div className="w-full h-40 md:h-64 relative shrink-0 bg-gray-900 overflow-hidden">
-              <img
-                src={selectedProject.image}
-                alt={selectedProject.title}
-                className="w-full h-full object-cover object-center opacity-90"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/10 to-transparent"></div>
+            {/* Foto Preview di ATAS (tampil utuh) */}
+            <div className="w-full h-40 md:h-64 relative shrink-0 bg-gray-100 overflow-hidden">
+              <FullImage src={selectedProject.image} alt={selectedProject.title} />
 
               <div className="absolute bottom-4 left-4 md:left-8 z-10">
-                <span className={`px-2 md:px-3 py-1 rounded-md text-[9px] md:text-[10px] font-bold uppercase tracking-wider shadow-md ${selectedProject.status === "Selesai" || selectedProject.status === "Completed"
-                    ? "bg-green-500 text-white"
-                    : "bg-orange-500 text-white"
-                  }`}>
-                  {selectedProject.status === "Selesai" || selectedProject.status === "Completed" ? t.statusDone : t.statusDev}
-                </span>
+                <StatusBadge
+                  done={isDone(selectedProject.status)}
+                  label={isDone(selectedProject.status) ? t.statusDone : t.statusDev}
+                />
               </div>
             </div>
 
@@ -532,7 +587,7 @@ export default function Projects() {
               {/* LOGIKA CONDITIONAL RENDERING: Tampilkan Case Study Jika Ada */}
               {selectedProject.caseStudy ? (
                 <div className="mb-6 md:mb-8 space-y-6 md:space-y-8 border-b border-gray-100 pb-6 md:pb-8">
-                  
+
                   {/* Deskripsi Pembuka */}
                   <p className="text-gray-600 leading-relaxed text-sm border-l-4 border-blue-500 pl-3 md:pl-4 italic">
                     {selectedProject.desc}
@@ -540,20 +595,20 @@ export default function Projects() {
 
                   {/* Problem & Solution Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                    <div className="bg-red-50/50 p-4 md:p-5 rounded-2xl border border-red-100">
-                      <h4 className="flex items-center gap-2 text-xs md:text-sm font-bold text-red-700 mb-2 md:mb-3 uppercase tracking-wide">
+                    <div className="bg-gray-50 p-4 md:p-5 rounded-2xl border border-gray-200">
+                      <h4 className="flex items-center gap-2 text-xs md:text-sm font-bold text-gray-700 mb-2 md:mb-3 uppercase tracking-wide">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                         {t.lblProblem}
                       </h4>
-                      <p className="text-gray-700 text-xs md:text-sm leading-relaxed">{selectedProject.caseStudy.problem}</p>
+                      <p className="text-gray-700 text-sm leading-relaxed">{selectedProject.caseStudy.problem}</p>
                     </div>
-                    
-                    <div className="bg-green-50/50 p-4 md:p-5 rounded-2xl border border-green-100">
-                      <h4 className="flex items-center gap-2 text-xs md:text-sm font-bold text-green-700 mb-2 md:mb-3 uppercase tracking-wide">
+
+                    <div className="bg-blue-50/50 p-4 md:p-5 rounded-2xl border border-blue-100">
+                      <h4 className="flex items-center gap-2 text-xs md:text-sm font-bold text-blue-700 mb-2 md:mb-3 uppercase tracking-wide">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         {t.lblSolution}
                       </h4>
-                      <p className="text-gray-700 text-xs md:text-sm leading-relaxed">{selectedProject.caseStudy.solution}</p>
+                      <p className="text-gray-700 text-sm leading-relaxed">{selectedProject.caseStudy.solution}</p>
                     </div>
                   </div>
 
@@ -569,8 +624,8 @@ export default function Projects() {
                             {idx + 1}
                           </div>
                           <div>
-                            <h5 className="font-bold text-gray-900 text-xs md:text-sm mb-1">{feature.title}</h5>
-                            <p className="text-xs md:text-sm text-gray-600 leading-relaxed">{feature.desc}</p>
+                            <h5 className="font-bold text-gray-900 text-sm mb-1">{feature.title}</h5>
+                            <p className="text-sm text-gray-600 leading-relaxed">{feature.desc}</p>
                           </div>
                         </div>
                       ))}
@@ -586,10 +641,10 @@ export default function Projects() {
 
               {/* Tools & Technology (Bagian Bawah) */}
               <div className="mt-auto">
-                <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 md:mb-4">Tools & Technology Used</h4>
+                <h4 className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-3 md:mb-4">Tools & Technology Used</h4>
                 <div className="flex flex-wrap gap-1.5 md:gap-2">
                   {selectedProject.tech.map(tool => (
-                    <span key={tool} className="px-2.5 py-1 md:px-3 md:py-1.5 bg-gray-50 text-gray-700 text-[10px] md:text-xs font-bold rounded-lg border border-gray-200 transition-colors cursor-default">
+                    <span key={tool} className="px-2.5 py-1 md:px-3 md:py-1.5 bg-gray-50 text-gray-700 text-[11px] md:text-xs font-bold rounded-lg border border-gray-200 transition-colors cursor-default">
                       {tool}
                     </span>
                   ))}

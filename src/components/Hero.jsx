@@ -3,13 +3,12 @@ import { useLanguage } from "../context/LanguageContext";
 
 export default function Hero() {
   const { lang } = useLanguage();
-  
-  // ROLES DIUPDATE: 4 Core utama (Full-Stack, Android, UI/UX, 3D)
+
+  // ROLES: 4 Core utama (Full-Stack, Android, UI/UX, 3D)
   const ROLES = ["Full-Stack Web Developer", "Android Developer", "UI/UX Specialist", "3D Modeller"];
   const [roleIndex, setRoleIndex] = useState(0);
   const [ripples, setRipples] = useState([]);
 
-  // KONTEN DIUPDATE: Memasukkan Web, Android, UI/UX, dan 3D secara rapi
   const content = {
     en: {
       bio: "An Informatics Engineering student at Politeknik Caltex Riau focused on engineering scalable full-stack web applications, developing dynamic Android apps, crafting clean UI/UX designs, and exploring 3D modelling.",
@@ -36,20 +35,30 @@ export default function Hero() {
   };
 
   return (
-    <section id="hero" onClick={handleScreenClick} className="relative w-full min-h-screen flex items-center justify-center overflow-hidden pt-20 cursor-default snap-start">
+    <section id="hero" onClick={handleScreenClick} className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden pt-20 cursor-default snap-start">
+      {/*
+        CATATAN: <style> ini juga menyediakan class .animate-fade-in-up
+        yang dipakai modal di Experience dan Projects. Jangan dihapus.
+      */}
       <style>
         {`
           html {
-            scroll-snap-type: y mandatory;
             scroll-behavior: smooth;
           }
-          
+
+          /* Snap hanya di layar desktop yang cukup tinggi, dan "proximity" supaya tidak terasa lengket */
+          @media (min-width: 1024px) and (min-height: 720px) {
+            html {
+              scroll-snap-type: y proximity;
+            }
+          }
+
           @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+          @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
           @keyframes roleSlide { 0% { opacity: 0; transform: translateY(20px); } 15% { opacity: 1; transform: translateY(0); } 85% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-20px); } }
           @keyframes spinHelm { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
           @keyframes rippleEffect { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0.6; } 100% { transform: translate(-50%, -50%) scale(6); opacity: 0; } }
-          
+
           .animate-fade-in-up { animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
           .animate-float { animation: float 6s ease-in-out infinite; }
           .animate-role { animation: roleSlide 3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -57,6 +66,12 @@ export default function Hero() {
           .animate-ripple { animation: rippleEffect 1s ease-out forwards; }
           .delay-200 { animation-delay: 200ms; }
           .delay-500 { animation-delay: 500ms; }
+
+          /* Hormati preferensi "kurangi gerakan" milik pengguna (taruh paling akhir) */
+          @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .animate-float, .animate-spin-helm { animation: none; }
+          }
         `}
       </style>
 
@@ -95,7 +110,7 @@ export default function Hero() {
             {t.bio}
           </p>
           <div className="flex items-center gap-4">
-            <a href="#projects" className="px-8 py-4 bg-gray-900 text-white text-sm font-semibold rounded-full hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-300 hover:-translate-y-1">{t.btn}</a>
+            <a href="#projects" className="px-8 py-4 bg-gray-900 text-white text-sm font-semibold rounded-full hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">{t.btn}</a>
           </div>
         </div>
 
@@ -105,13 +120,19 @@ export default function Hero() {
             <div className="relative w-full h-full bg-gray-200 rounded-[2rem] overflow-hidden border-4 border-white shadow-2xl group">
               <img src="/profile.jpg" alt="Muhammad Fathir Renata" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out pointer-events-none" />
             </div>
-            <div className="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl border border-gray-100 animate-bounce" style={{ animationDuration: '3s' }}><span className="text-2xl">🦁</span></div>
+            {/* Badge 🦁: tidak lagi memantul, bayangan dikecilkan */}
+            <div className="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-md border border-gray-100"><span className="text-2xl">🦁</span></div>
           </div>
         </div>
       </div>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-0 animate-fade-in-up delay-500 z-20 pointer-events-none">
-        <span className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">Scroll</span>
+      {/*
+        Penanda scroll: disembunyikan di mobile supaya tidak menabrak konten.
+        Pakai inset-x-0 + mx-auto + w-fit (bukan -translate-x-1/2) karena animasi fadeInUp
+        menimpa properti transform dan membuat elemen ini bergeser dari tengah.
+      */}
+      <div className="absolute bottom-8 inset-x-0 mx-auto w-fit hidden md:flex flex-col items-center gap-2 opacity-0 animate-fade-in-up delay-500 z-20 pointer-events-none">
+        <span className="text-[11px] font-bold tracking-widest text-gray-500 uppercase">Scroll</span>
         <div className="w-5 h-8 border-2 border-gray-300 rounded-full flex justify-center p-1"><div className="w-1 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDuration: '2s' }}></div></div>
       </div>
     </section>

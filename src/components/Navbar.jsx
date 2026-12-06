@@ -8,6 +8,7 @@ export default function Navbar() {
   const [active, setActive] = useState("hero");
 
   const { lang, setLang } = useLanguage();
+  const nextLang = lang === "en" ? "id" : "en";
 
   const NAV_LINKS = {
     en: [
@@ -87,12 +88,13 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 md:gap-3 shrink-0">
-          
+
           {/* Tombol PDF (Hanya di PC/Tablet) */}
           <button
             onClick={handleDownloadPDF}
-            className={`hidden md:flex items-center justify-center gap-1 w-10 h-10 rounded-full text-red-500 transition-all duration-300 shadow-sm border ${
-              scrolled ? "bg-red-50 border-red-100 hover:bg-red-500 hover:text-white" : "bg-white/80 backdrop-blur-md border-red-100 hover:bg-red-500 hover:text-white"
+            aria-label="Download PDF"
+            className={`hidden md:flex items-center justify-center gap-1 w-10 h-10 rounded-full text-gray-600 transition-all duration-300 shadow-sm border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+              scrolled ? "bg-white border-gray-200 hover:bg-gray-900 hover:text-white" : "bg-white/80 backdrop-blur-md border-gray-100 hover:bg-gray-900 hover:text-white"
             }`}
             title="Download PDF"
           >
@@ -101,15 +103,16 @@ export default function Navbar() {
             </svg>
           </button>
 
-          {/* Tombol Toggle Bahasa */}
+          {/* Tombol Toggle Bahasa: menampilkan bahasa tujuan */}
           <button
-            onClick={() => setLang(lang === "en" ? "id" : "en")}
-            className={`flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[10px] md:text-xs font-black transition-all duration-300 shadow-sm border ${
+            onClick={() => setLang(nextLang)}
+            aria-label={lang === "en" ? "Ganti ke Bahasa Indonesia" : "Switch to English"}
+            className={`flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full text-[10px] md:text-xs font-black transition-all duration-300 shadow-sm border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
               scrolled ? "bg-white border-gray-200 text-gray-700 hover:bg-gray-50" : "bg-white/80 backdrop-blur-md border-gray-100 text-gray-600 hover:text-blue-600"
             }`}
             title="Ubah Bahasa"
           >
-            {lang.toUpperCase()}
+            {nextLang.toUpperCase()}
           </button>
 
           <a
@@ -127,7 +130,9 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="md:hidden w-9 h-9 flex items-center justify-center bg-white shadow-sm border border-gray-100 rounded-full text-gray-800 focus:outline-none"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            className="md:hidden w-9 h-9 flex items-center justify-center bg-white shadow-sm border border-gray-100 rounded-full text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -150,14 +155,14 @@ export default function Navbar() {
             </a>
           ))}
           <div className="w-full h-px bg-gray-100 my-2"></div>
-          
+
           {/* Tombol PDF di Mobile */}
-          <button 
+          <button
             onClick={() => {
               setMenuOpen(false);
               setTimeout(() => handleDownloadPDF(), 300);
             }}
-            className="flex items-center justify-center gap-2 bg-red-50 border border-red-100 text-red-600 rounded-full py-3 text-sm font-bold shadow-sm"
+            className="flex items-center justify-center gap-2 bg-gray-50 border border-gray-200 text-gray-700 rounded-full py-3 text-sm font-bold shadow-sm"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -165,8 +170,8 @@ export default function Navbar() {
             {lang === "en" ? "Download PDF" : "Unduh PDF"}
           </button>
 
-          <a 
-            href="mailto:mfathirrenata@gmail.com" 
+          <a
+            href="mailto:mfathirrenata@gmail.com"
             onClick={() => setMenuOpen(false)}
             className="bg-blue-600 text-white rounded-full py-3 text-sm font-bold shadow-md shadow-blue-500/30"
           >
