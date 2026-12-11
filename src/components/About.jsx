@@ -78,7 +78,7 @@ export default function About() {
         <div className="relative w-full aspect-[16/9] md:aspect-[21/9] max-h-[550px] rounded-[1.5rem] md:rounded-[2rem] overflow-hidden mb-16 shadow-2xl group bg-gray-100">
           <div className="absolute inset-0 bg-gray-900/10 z-10 group-hover:bg-transparent transition-colors duration-700"></div>
           <img
-            src="/about-cover.jpg"
+            src="/tmp-about.jpg"
             alt="Workspace Muhammad Fathir Renata"
             loading="lazy"
             className="w-full h-full object-cover object-[50%_38%] scale-105 group-hover:scale-100 transition-transform duration-[2s] ease-out"
