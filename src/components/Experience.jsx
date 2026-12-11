@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
-// Chip tech stack: satu warna hover (biru) untuk tiga grup pertama, grup AI punya gaya sendiri
+// Chip tech stack: satu warna hover (biru) untuk tiga grup pertama, grup Android punya gaya sendiri
 const CHIP =
   "px-2.5 py-1 bg-white/10 rounded-md text-[11px] font-semibold hover:bg-blue-500/20 hover:text-blue-300 transition-colors";
 const CHIP_HIGHLIGHT =
@@ -11,7 +11,7 @@ const TECH_STACK = [
   {
     title: "Frontend & UI/UX",
     chipClass: CHIP,
-    items: ["React.js", "Vite", "Tailwind CSS", "Bootstrap 5", "Figma"],
+    items: ["React.js", "Vite", "Tailwind CSS", "Bootstrap 5", "Figma", "Blender 3D"],
   },
   {
     title: "Backend & Database",
@@ -21,12 +21,12 @@ const TECH_STACK = [
   {
     title: "DevOps & Tools",
     chipClass: CHIP,
-    items: ["Git & GitHub", "Docker", "NPM / Yarn", "Laragon / XAMPP", "Postman", "DBeaver", "GH Copilot"],
+    items: ["Git & GitHub", "Docker", "NPM / Yarn", "Laragon / XAMPP", "Postman", "DBeaver", "GH Copilot", "Selenium"],
   },
   {
-    title: "AI & Data Science",
+    title: "Android Development",
     chipClass: CHIP_HIGHLIGHT,
-    items: ["TensorFlow & PyTorch", "Keras", "Pandas & NumPy", "Scikit-Learn", "Jupyter & Colab", "Selenium", "Blender 3D"],
+    items: ["Android Studio", "Kotlin", "Java", "Jetpack Compose", "Firebase", "Retrofit", "Room / SQLite"],
   },
 ];
 
